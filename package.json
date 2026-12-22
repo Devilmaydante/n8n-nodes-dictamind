@@ -1,6 +1,6 @@
 {
 	"name": "@dictamind/n8n-nodes-dictamind",
-	"version": "0.1.0",
+	"version": "0.1.1",
 	"description": "n8n community node for Dictamind: read, search and add voice notes, and trigger workflows on new notes.",
 	"license": "MIT",
 	"homepage": "https://github.com/Devilmaydante/n8n-nodes-dictamind#readme",
@@ -12,8 +12,8 @@
 		"notes"
 	],
 	"author": {
-		"name": "Devilmaydante",
-		"email": "55410176+Devilmaydante@users.noreply.github.com"
+		"name": "Dictamind",
+		"email": "contact@dictamind.fr"
 	},
 	"repository": {
 		"type": "git",
