@@ -1,0 +1,4 @@
+#!/bin/sh
+# Re-scanne tout l'historique avant d'envoyer vers GitHub.
+command -v gitleaks >/dev/null || { echo "gitleaks absent : brew install gitleaks"; exit 1; }
+gitleaks git --redact --no-banner || { echo "Push bloqué : secret probable dans l'historique."; exit 1; }

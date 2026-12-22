@@ -1,0 +1,18 @@
+{
+	"node": "@dictamind/n8n-nodes-dictamind.dictamindTrigger",
+	"nodeVersion": "1.0",
+	"codexVersion": "1.0",
+	"categories": ["Productivity"],
+	"resources": {
+		"credentialDocumentation": [
+			{
+				"url": "https://github.com/Devilmaydante/n8n-nodes-dictamind#credentials"
+			}
+		],
+		"primaryDocumentation": [
+			{
+				"url": "https://github.com/Devilmaydante/n8n-nodes-dictamind#readme"
+			}
+		]
+	}
+}

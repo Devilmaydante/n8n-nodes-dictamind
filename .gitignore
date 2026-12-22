@@ -1,0 +1,15 @@
+dist
+node_modules
+# Garde-fous : rien de local ni de secret dans ce dépôt public
+.env
+.env.*
+*.pem
+*.key
+*.p8
+.npmrc
+.DS_Store
+*.log
+.vscode/
+.agents/
+AGENTS.md
+CLAUDE.md

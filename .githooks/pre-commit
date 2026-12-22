@@ -1,0 +1,4 @@
+#!/bin/sh
+# Bloque tout commit contenant un secret probable (dépôt public).
+command -v gitleaks >/dev/null || { echo "gitleaks absent : brew install gitleaks"; exit 1; }
+gitleaks git --staged --redact --no-banner || { echo "Commit bloqué : secret probable détecté."; exit 1; }
