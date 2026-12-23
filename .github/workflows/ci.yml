@@ -43,3 +43,19 @@ jobs:
 
       - name: Run tests
         run: 'npm test'
+
+  # Mises à jour Dependabot : mergées automatiquement quand le job build (secrets, lint, build, tests) passe.
+  # Le paquet publié ne change pas (dépendances de développement et actions) : une nouvelle version npm reste manuelle.
+  dependabot-merge:
+    needs: build
+    if: github.event_name == 'pull_request' && github.event.pull_request.user.login == 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - run: gh pr merge "$PR" --squash --delete-branch --repo "$REPO"
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR: ${{ github.event.pull_request.number }}
+          REPO: ${{ github.repository }}
