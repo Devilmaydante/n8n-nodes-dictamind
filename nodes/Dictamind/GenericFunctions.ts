@@ -113,7 +113,7 @@ export function noteFromAddResponse(response: IDataObject): IDataObject {
 
 /**
  * Returns the note of a lifecycle response (set state, set kind, add update, archive,
- * trash, restore). Accepts the bare note or a `{ note, brain? }` wrapper.
+ * unarchive, trash, restore). Accepts the bare note or a `{ note, brain? }` wrapper.
  */
 export function noteFromResponse(response: IDataObject): IDataObject {
 	const wrapped =

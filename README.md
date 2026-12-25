@@ -29,12 +29,13 @@ Follow the [installation guide](https://docs.n8n.io/integrations/community-nodes
 | Note     | Get         | Get one note by its ID, with all its updates.                                                                 |
 | Note     | Add         | Add a text note, with optional tags. The note is saved with the source `ai`.                                  |
 | Note     | Set State   | Change the state of a note (for example To Do to Done), with an optional due date or superseding note.        |
-| Note     | Set Kind    | Change the kind of one note (action, idea, info, entry), for example an idea that is really an action.        |
+| Note     | Set Kind    | Change the kind of one note (action, idea, info, entry), or Brain Default to use the kind of its brain again. |
 | Note     | Add Update  | Add a dated follow-up line under a note. The text of the note is never changed.                               |
 | Note     | Replace     | Write a new version of a note. The old note is archived and linked to the new one (`superseded_by`).          |
 | Note     | Archive     | Archive a note. It stays readable with Get, and with Include Archived.                                        |
 | Note     | Trash       | Move a note to the trash. It can be restored for 30 days, then it is deleted.                                 |
 | Note     | Restore     | Take a note out of the trash.                                                                                 |
+| Note     | Unarchive   | Take a note out of the archive, so that it appears again in Get Recent and Search.                            |
 | Brain    | List        | List the brains of the connection (ID, name, context, kind).                                                  |
 | Brain    | Get Profile | Name, kind, context, number of notes, and dates of the first and last note.                                   |
 
@@ -168,7 +169,7 @@ The node only accesses `https://mcp.dictamind.fr/v1`. It never edits the text of
 
 ### 0.2.0
 
-Note lifecycle: Set State, Set Kind, Add Update, Replace, Archive, Trash, Restore; filters State, Overdue Only and Include Archived; notes include `kind`, `state`, `due_at`, `updates` and the other lifecycle fields.
+Note lifecycle: Set State, Set Kind, Add Update, Replace, Archive, Unarchive, Trash, Restore; filters State, Overdue Only and Include Archived; notes include `kind`, `state`, `due_at`, `updates` and the other lifecycle fields.
 
 ### 0.1.0
 

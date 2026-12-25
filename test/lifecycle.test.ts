@@ -145,6 +145,8 @@ describe('lifecycle operations', () => {
 				{ text: 'New text' },
 			],
 			[{ operation: 'archive' }, 'archive', {}],
+			[{ operation: 'unarchive' }, 'unarchive', {}],
+			[{ operation: 'setKind', kind: 'brainDefault' }, 'kind', { kind: null }],
 			[{ operation: 'trash' }, 'trash', {}],
 			[{ operation: 'restore' }, 'restore', {}],
 		];

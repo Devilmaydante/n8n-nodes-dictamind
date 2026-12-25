@@ -33,6 +33,7 @@ const ONE_NOTE_OPERATIONS = [
 	'archive',
 	'trash',
 	'restore',
+	'unarchive',
 ];
 
 /** Lifecycle operations sent as `POST /notes/{id}/{path}`. */
@@ -44,7 +45,11 @@ const LIFECYCLE_PATHS: Record<string, string> = {
 	archive: 'archive',
 	trash: 'trash',
 	restore: 'restore',
+	unarchive: 'unarchive',
 };
+
+/** Option value of Set Kind that gives the note back the kind of its brain (sent as `kind: null`). */
+const BRAIN_DEFAULT_KIND = 'brainDefault';
 
 const STATE_OPTIONS = [
 	{ name: 'Current (Info)', value: 'current', description: 'The information is up to date' },
@@ -107,7 +112,8 @@ function lifecycleBody(
 		return body;
 	}
 	if (operation === 'setKind') {
-		return { kind: context.getNodeParameter('kind', itemIndex) as string };
+		const kind = context.getNodeParameter('kind', itemIndex) as string;
+		return { kind: kind === BRAIN_DEFAULT_KIND ? null : kind };
 	}
 	if (operation === 'addUpdate') {
 		const text = String(context.getNodeParameter('updateText', itemIndex) ?? '');
@@ -123,7 +129,7 @@ function lifecycleBody(
 		if (tags.length) body.tags = tags;
 		return body;
 	}
-	// Archive, Trash, Restore: no parameters.
+	// Archive, Unarchive, Trash, Restore: no parameters.
 	return {};
 }
 
@@ -247,6 +253,13 @@ export class Dictamind implements INodeType {
 							'Move a note to the trash. It can be restored for 30 days, then it is deleted. Use only when the user asks for it, and never on several notes without listing them first.',
 						action: 'Move a note to the trash',
 					},
+					{
+						name: 'Unarchive',
+						value: 'unarchive',
+						description:
+							'Take a note out of the archive, so that it appears again in Get Recent and Search. Use only when the user asks for it.',
+						action: 'Unarchive a note',
+					},
 				],
 				default: 'getRecent',
 			},
@@ -311,7 +324,7 @@ export class Dictamind implements INodeType {
 						name: 'dueAt',
 						type: 'dateTime',
 						default: '',
-						description: 'Due date of an action',
+						description: 'Due date of an action. Leave empty to keep the current due date.',
 					},
 					{
 						displayName: 'Superseded By (Note ID)',
@@ -335,6 +348,11 @@ export class Dictamind implements INodeType {
 						name: 'Action',
 						value: 'action',
 						description: 'Something to do (To Do, Done, Dropped)',
+					},
+					{
+						name: 'Brain Default',
+						value: BRAIN_DEFAULT_KIND,
+						description: 'Remove the exception: the note gets the kind of its brain again',
 					},
 					{ name: 'Entry', value: 'entry', description: 'A journal entry, without state' },
 					{ name: 'Idea', value: 'idea', description: 'An idea (Raw, Explore, Kept, Dropped)' },
