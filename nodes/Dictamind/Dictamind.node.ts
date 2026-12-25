@@ -94,12 +94,17 @@ function lifecycleBody(
 	if (operation === 'setState') {
 		const fields = context.getNodeParameter('additionalFields', itemIndex, {}) as IDataObject;
 		const body: IDataObject = { state: context.getNodeParameter('state', itemIndex) as string };
+		let dueAt: string | undefined;
 		try {
-			const dueAt = toIsoDate(fields.dueAt);
-			if (dueAt) body.due_at = dueAt;
+			dueAt = toIsoDate(fields.dueAt);
 		} catch (error) {
 			throw fail(`Due Date: ${(error as Error).message}`);
 		}
+		if (dueAt && fields.clearDue === true) {
+			throw fail('Set either Due Date or Clear Due Date, not both');
+		}
+		if (dueAt) body.due_at = dueAt;
+		if (fields.clearDue === true) body.clear_due = true;
 		const supersededBy = String(fields.supersededBy ?? '').trim();
 		if (supersededBy) {
 			if (!UUID.test(supersededBy)) {
@@ -319,6 +324,14 @@ export class Dictamind implements INodeType {
 				default: {},
 				displayOptions: { show: { resource: ['note'], operation: ['setState'] } },
 				options: [
+					{
+						displayName: 'Clear Due Date',
+						name: 'clearDue',
+						type: 'boolean',
+						default: false,
+						description:
+							'Whether to remove the due date of the note. Cannot be used with Due Date.',
+					},
 					{
 						displayName: 'Due Date',
 						name: 'dueAt',

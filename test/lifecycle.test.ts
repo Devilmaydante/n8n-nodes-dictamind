@@ -122,6 +122,37 @@ describe('lifecycle operations', () => {
 		expect(requests[0].body).toEqual({ state: 'done' });
 	});
 
+	it('clears the due date', async () => {
+		const { requests } = await run({
+			resource: 'note',
+			operation: 'setState',
+			noteId: ID,
+			state: 'todo',
+			additionalFields: { clearDue: true, dueAt: '' },
+		});
+		expect(requests[0].body).toEqual({ state: 'todo', clear_due: true });
+	});
+
+	it('refuses Due Date and Clear Due Date together before calling the API', async () => {
+		const { requests } = await run({
+			resource: 'note',
+			operation: 'setState',
+			noteId: ID,
+			state: 'todo',
+			additionalFields: { clearDue: false, dueAt: '2027-01-03T09:00:00Z' },
+		});
+		expect(requests[0].body).toEqual({ state: 'todo', due_at: '2027-01-03T09:00:00.000Z' });
+		await expect(
+			run({
+				resource: 'note',
+				operation: 'setState',
+				noteId: ID,
+				state: 'todo',
+				additionalFields: { clearDue: true, dueAt: '2027-01-03T09:00:00Z' },
+			}),
+		).rejects.toThrow(/either Due Date or Clear Due Date/);
+	});
+
 	it('sets the kind, adds an update, replaces, archives, trashes and restores', async () => {
 		const cases: Array<[IDataObject, string, IDataObject]> = [
 			[{ operation: 'setKind', kind: 'action' }, 'kind', { kind: 'action' }],

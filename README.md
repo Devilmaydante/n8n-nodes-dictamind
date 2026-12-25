@@ -22,22 +22,22 @@ Follow the [installation guide](https://docs.n8n.io/integrations/community-nodes
 
 ### Dictamind node
 
-| Resource | Operation   | Description                                                                                                   |
-| -------- | ----------- | ------------------------------------------------------------------------------------------------------------- |
-| Note     | Get Recent  | Get the most recent notes, newest first (up to 50). Filters: recorded after a date, state, overdue, archived. |
-| Note     | Search      | Full-text search. Accents are ignored. Supports `"exact phrase"`, `-exclude` and `OR`. Same filters.          |
-| Note     | Get         | Get one note by its ID, with all its updates.                                                                 |
-| Note     | Add         | Add a text note, with optional tags. The note is saved with the source `ai`.                                  |
-| Note     | Set State   | Change the state of a note (for example To Do to Done), with an optional due date or superseding note.        |
-| Note     | Set Kind    | Change the kind of one note (action, idea, info, entry), or Brain Default to use the kind of its brain again. |
-| Note     | Add Update  | Add a dated follow-up line under a note. The text of the note is never changed.                               |
-| Note     | Replace     | Write a new version of a note. The old note is archived and linked to the new one (`superseded_by`).          |
-| Note     | Archive     | Archive a note. It stays readable with Get, and with Include Archived.                                        |
-| Note     | Trash       | Move a note to the trash. It can be restored for 30 days, then it is deleted.                                 |
-| Note     | Restore     | Take a note out of the trash.                                                                                 |
-| Note     | Unarchive   | Take a note out of the archive, so that it appears again in Get Recent and Search.                            |
-| Brain    | List        | List the brains of the connection (ID, name, context, kind).                                                  |
-| Brain    | Get Profile | Name, kind, context, number of notes, and dates of the first and last note.                                   |
+| Resource | Operation   | Description                                                                                                           |
+| -------- | ----------- | --------------------------------------------------------------------------------------------------------------------- |
+| Note     | Get Recent  | Get the most recent notes, newest first (up to 50). Filters: recorded after a date, state, overdue, archived.         |
+| Note     | Search      | Full-text search. Accents are ignored. Supports `"exact phrase"`, `-exclude` and `OR`. Same filters.                  |
+| Note     | Get         | Get one note by its ID, with all its updates.                                                                         |
+| Note     | Add         | Add a text note, with optional tags. The note is saved with the source `ai`.                                          |
+| Note     | Set State   | Change the state of a note (for example To Do to Done), with an optional due date (set or clear) or superseding note. |
+| Note     | Set Kind    | Change the kind of one note (action, idea, info, entry), or Brain Default to use the kind of its brain again.         |
+| Note     | Add Update  | Add a dated follow-up line under a note. The text of the note is never changed.                                       |
+| Note     | Replace     | Write a new version of a note. The old note is archived and linked to the new one (`superseded_by`).                  |
+| Note     | Archive     | Archive a note. It stays readable with Get, and with Include Archived.                                                |
+| Note     | Trash       | Move a note to the trash. It can be restored for 30 days, then it is deleted.                                         |
+| Note     | Restore     | Take a note out of the trash.                                                                                         |
+| Note     | Unarchive   | Take a note out of the archive, so that it appears again in Get Recent and Search.                                    |
+| Brain    | List        | List the brains of the connection (ID, name, context, kind).                                                          |
+| Brain    | Get Profile | Name, kind, context, number of notes, and dates of the first and last note.                                           |
 
 ### Kinds and states
 
