@@ -2,7 +2,7 @@
 
 This is an n8n community node. It lets you use [Dictamind](https://dictamind.fr) in your n8n workflows.
 
-Dictamind is a voice notes app: you speak to your watch or iPhone, Dictamind transcribes the note and files it in a "brain". This package reads, searches and adds notes, and starts workflows when a new note arrives.
+Dictamind is a voice notes app: you speak to your watch or iPhone, Dictamind transcribes the note and files it in a "brain". This package reads, searches, adds and organizes notes (mark an action as done, sort ideas, add follow-ups, archive or trash a note), and starts workflows when a new note arrives.
 
 [n8n](https://n8n.io/) is a [fair-code licensed](https://docs.n8n.io/sustainable-use-license/) workflow automation platform.
 
@@ -22,14 +22,34 @@ Follow the [installation guide](https://docs.n8n.io/integrations/community-nodes
 
 ### Dictamind node
 
-| Resource | Operation   | Description                                                                                  |
-| -------- | ----------- | -------------------------------------------------------------------------------------------- |
-| Note     | Get Recent  | Get the most recent notes, newest first (up to 50). Optional filter: recorded after a date. |
-| Note     | Search      | Full-text search. Accents are ignored. Supports `"exact phrase"`, `-exclude` and `OR`.        |
-| Note     | Get         | Get one note by its ID.                                                                      |
-| Note     | Add         | Add a text note, with optional tags. The note is saved with the source `ai`.                 |
-| Brain    | List        | List the brains of the connection (ID, name, context).                                      |
-| Brain    | Get Profile | Name, context, number of notes, and dates of the first and last note.                       |
+| Resource | Operation   | Description                                                                                                   |
+| -------- | ----------- | ------------------------------------------------------------------------------------------------------------- |
+| Note     | Get Recent  | Get the most recent notes, newest first (up to 50). Filters: recorded after a date, state, overdue, archived. |
+| Note     | Search      | Full-text search. Accents are ignored. Supports `"exact phrase"`, `-exclude` and `OR`. Same filters.          |
+| Note     | Get         | Get one note by its ID, with all its updates.                                                                 |
+| Note     | Add         | Add a text note, with optional tags. The note is saved with the source `ai`.                                  |
+| Note     | Set State   | Change the state of a note (for example To Do to Done), with an optional due date or superseding note.        |
+| Note     | Set Kind    | Change the kind of one note (action, idea, info, entry), for example an idea that is really an action.        |
+| Note     | Add Update  | Add a dated follow-up line under a note. The text of the note is never changed.                               |
+| Note     | Replace     | Write a new version of a note. The old note is archived and linked to the new one (`superseded_by`).          |
+| Note     | Archive     | Archive a note. It stays readable with Get, and with Include Archived.                                        |
+| Note     | Trash       | Move a note to the trash. It can be restored for 30 days, then it is deleted.                                 |
+| Note     | Restore     | Take a note out of the trash.                                                                                 |
+| Brain    | List        | List the brains of the connection (ID, name, context, kind).                                                  |
+| Brain    | Get Profile | Name, kind, context, number of notes, and dates of the first and last note.                                   |
+
+### Kinds and states
+
+Each brain has a kind, and its notes get the matching kind by default. A single note can have another kind (**Set Kind**). The kind sets the states a note can have:
+
+| Note kind | Brain kind | States (first one is the state at creation) |
+| --------- | ---------- | ------------------------------------------- |
+| `action`  | Actions    | `todo`, `done`, `dropped`                   |
+| `idea`    | Ideas      | `raw`, `explore`, `kept`, `dropped`         |
+| `info`    | Memory     | `current`, `superseded`                     |
+| `entry`   | Journal    | no state                                    |
+
+Dictamind rejects a state that does not exist for the kind of the note.
 
 Each note is returned as one n8n item:
 
@@ -41,11 +61,26 @@ Each note is returned as one n8n item:
 	"recorded_at": "2026-12-22T09:14:03+00:00",
 	"duration_s": 4,
 	"tags": [],
+	"kind": "action",
+	"state": "todo",
+	"state_changed_at": "2026-12-22T09:14:03+00:00",
+	"due_at": "2026-12-23T09:00:00+00:00",
+	"superseded_by": null,
+	"archived_at": null,
+	"updates": [
+		{
+			"text": "Appointment moved to Thursday",
+			"source": "ai",
+			"created_at": "2026-12-22T10:02:11+00:00"
+		}
+	],
 	"brain": "Personal"
 }
 ```
 
-The node can be used as a tool by the n8n AI Agent (`usableAsTool`).
+Get Recent and Search return the last 5 updates of each note. Get returns all of them. **Replace** returns the new note, with the archived note in `replaced_note`.
+
+The node can be used as a tool by the n8n AI Agent (`usableAsTool`). The descriptions of the write operations tell the agent to use them only when the user asks for it.
 
 ### Dictamind Trigger node
 
@@ -55,6 +90,7 @@ The node can be used as a tool by the n8n AI Agent (`usableAsTool`).
 - Notes recorded offline (for example on a watch) can reach Dictamind later, with an older recording time. The **Lookback Window (Hours)** option (default: 24) makes the trigger check that many hours back, and each note is still emitted only once.
 - One poll reads at most 50 notes. If more than 50 notes arrive between two polls, use a shorter interval.
 - When you click **Fetch Test Event**, the trigger returns the latest note.
+- A note written by **Replace** is a new note: the trigger emits it. Archived notes and notes in the trash are not emitted.
 
 ### Brains
 
@@ -73,7 +109,7 @@ The node uses **Dictamind OAuth2 API** credentials. You need a Dictamind account
 
 If a request fails with "Dictamind refused the credential", open the credential and click **Connect** again.
 
-The node only accesses `https://mcp.dictamind.fr/v1`. It cannot change or delete notes.
+The node only accesses `https://mcp.dictamind.fr/v1`. It never edits the text of a note in place: **Replace** archives the old note and writes a new version, and the old one stays readable. It never deletes a note for good: **Trash** keeps the note restorable for 30 days.
 
 ## Compatibility
 
@@ -106,7 +142,18 @@ The node only accesses `https://mcp.dictamind.fr/v1`. It cannot change or delete
 3. **Aggregate** the `text` field, then summarize it with an AI node.
 4. **Send Email** with the summary.
 
-### 4. Keep meeting notes in a brain
+### 4. Daily reminder of overdue actions
+
+1. **Schedule Trigger** (every day at 8:00).
+2. **Dictamind > Note > Get Recent**, Overdue Only on.
+3. **Send Email** or **Telegram** with the list of `{{ $json.text }}`.
+
+### 5. Close an action from another app
+
+1. A trigger from your task app (for example a webhook when a task is completed) that carries the Dictamind note ID.
+2. **Dictamind > Note > Set State** with the state Done.
+
+### 6. Keep meeting notes in a brain
 
 1. A trigger that receives meeting notes (for example a form or a webhook).
 2. **Dictamind > Note > Add** with the text of the notes and the tags `meeting, work`.
@@ -118,6 +165,10 @@ The node only accesses `https://mcp.dictamind.fr/v1`. It cannot change or delete
 - [Dictamind documentation](https://dictamind.fr/docs/)
 
 ## Version history
+
+### 0.2.0
+
+Note lifecycle: Set State, Set Kind, Add Update, Replace, Archive, Trash, Restore; filters State, Overdue Only and Include Archived; notes include `kind`, `state`, `due_at`, `updates` and the other lifecycle fields.
 
 ### 0.1.0
 

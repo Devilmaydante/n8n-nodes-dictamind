@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.0
+
+- New Note operations: Set State (with optional due date and superseding note), Set Kind, Add Update, Replace (new version of a note, the old one is archived), Archive, Trash (restorable for 30 days) and Restore.
+- Get Recent and Search: new filters State, Overdue Only and Include Archived.
+- Notes now include `kind`, `state`, `state_changed_at`, `due_at`, `superseded_by`, `archived_at` and `updates`. The fields are always present (null or empty when the server does not send them).
+- Requires the Dictamind API with note lifecycle routes. With an older server, the new operations fail with "Not found".
+
 ## 0.1.2
 
 - Published from GitHub Actions with npm trusted publishing (no stored token).
