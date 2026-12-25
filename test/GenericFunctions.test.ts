@@ -19,10 +19,21 @@ const apiNote = {
 	tags: [],
 };
 
+/** Lifecycle fields added to notes returned by a server that does not send them yet. */
+const lifecycleDefaults = {
+	kind: null,
+	state: null,
+	state_changed_at: null,
+	due_at: null,
+	superseded_by: null,
+	archived_at: null,
+	updates: [],
+};
+
 describe('response parsing', () => {
 	it('returns one object per note and copies the brain name of a single-brain connection', () => {
 		const notes = notesFromResponse({ brain: 'Personal', notes: [apiNote] });
-		expect(notes).toEqual([{ ...apiNote, brain: 'Personal' }]);
+		expect(notes).toEqual([{ ...apiNote, ...lifecycleDefaults, brain: 'Personal' }]);
 	});
 
 	it('keeps the brain of each note in "all my brains" mode', () => {
@@ -38,6 +49,7 @@ describe('response parsing', () => {
 	it('flattens the add note response', () => {
 		expect(noteFromAddResponse({ brain: 'Personal', note: apiNote })).toEqual({
 			...apiNote,
+			...lifecycleDefaults,
 			brain: 'Personal',
 		});
 	});

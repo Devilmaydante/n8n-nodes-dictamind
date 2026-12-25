@@ -22,7 +22,17 @@ export interface DictamindNote extends IDataObject {
 	duration_s: number | null;
 	tags: string[];
 	brain?: string | null;
+	/** Effective kind of the note: `action`, `idea`, `info` or `entry`. */
+	kind?: string | null;
+	state?: string | null;
+	state_changed_at?: string | null;
+	due_at?: string | null;
+	superseded_by?: string | null;
+	archived_at?: string | null;
+	updates?: IDataObject[];
 }
+
+export const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 type DictamindContext = IExecuteFunctions | IPollFunctions | ILoadOptionsFunctions;
 
@@ -72,13 +82,77 @@ export function clampLimit(limit: number | undefined, fallback = 20): number {
 export function notesFromResponse(response: IDataObject): DictamindNote[] {
 	const notes = Array.isArray(response.notes) ? (response.notes as DictamindNote[]) : [];
 	const brain = typeof response.brain === 'string' ? response.brain : null;
-	return notes.map((note) => ({ ...note, brain: note.brain ?? brain }));
+	return notes.map((note) => normalizeNote({ ...note, brain: note.brain ?? brain }));
+}
+
+/**
+ * Gives every note the same set of lifecycle fields, so that items have one shape
+ * in n8n even when the server omits a field. Existing values are never changed.
+ */
+export function normalizeNote<T extends IDataObject>(note: T): T & DictamindNote {
+	return {
+		kind: null,
+		state: null,
+		state_changed_at: null,
+		due_at: null,
+		superseded_by: null,
+		archived_at: null,
+		...note,
+		updates: Array.isArray(note.updates) ? note.updates : [],
+	} as unknown as T & DictamindNote;
 }
 
 /** Returns the note of an "add note" response, with the brain name it was written to. */
 export function noteFromAddResponse(response: IDataObject): IDataObject {
 	const note = (response.note ?? {}) as IDataObject;
-	return { ...note, brain: (note.brain as string | undefined) ?? response.brain ?? null };
+	return normalizeNote({
+		...note,
+		brain: (note.brain as string | undefined) ?? response.brain ?? null,
+	});
+}
+
+/**
+ * Returns the note of a lifecycle response (set state, set kind, add update, archive,
+ * unarchive, trash, restore). Accepts the bare note or a `{ note, brain? }` wrapper.
+ */
+export function noteFromResponse(response: IDataObject): IDataObject {
+	const wrapped =
+		response.note && typeof response.note === 'object' && !Array.isArray(response.note);
+	if (!wrapped) return normalizeNote({ ...response });
+	return noteFromAddResponse(response);
+}
+
+/**
+ * Returns the new note of a "replace" response (`{ old, new }`), with the archived
+ * note it replaces in `replaced_note`.
+ */
+export function noteFromReplaceResponse(response: IDataObject): IDataObject {
+	const created = (response.new ?? {}) as IDataObject;
+	const old =
+		response.old && typeof response.old === 'object'
+			? normalizeNote(response.old as IDataObject)
+			: null;
+	return { ...normalizeNote({ ...created }), replaced_note: old };
+}
+
+/** Query parameters of the lifecycle filters of Get Recent and Search. */
+export function lifecycleFilters(fields: IDataObject): IDataObject {
+	const qs: IDataObject = {};
+	const state = String(fields.state ?? '').trim();
+	if (state) qs.state = state;
+	if (fields.overdue === true) qs.overdue = 'true';
+	if (fields.includeArchived === true) qs.include_archived = 'true';
+	return qs;
+}
+
+/** Converts an n8n date value to ISO 8601, or returns undefined when it is empty. */
+export function toIsoDate(value: unknown): string | undefined {
+	if (value === undefined || value === null) return undefined;
+	const text = String(value).trim();
+	if (!text) return undefined;
+	const time = Date.parse(text);
+	if (Number.isNaN(time)) throw new Error(`"${text}" is not a valid date`);
+	return new Date(time).toISOString();
 }
 
 /** Returns one object per brain for profile responses ("all brains" mode returns a list). */
