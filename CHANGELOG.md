@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.1
+
+- Package homepage now points to the Dictamind guide for n8n and Make: https://dictamind.fr/automatisations-n8n-make/
+
 ## 0.2.0
 
 - New Note operations: Set State (with optional due date and superseding note), Set Kind, Add Update, Replace (new version of a note, the old one is archived), Archive, Unarchive, Trash (restorable for 30 days) and Restore.

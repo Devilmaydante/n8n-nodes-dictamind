@@ -1,9 +1,9 @@
 {
 	"name": "@dictamind/n8n-nodes-dictamind",
-	"version": "0.2.0",
+	"version": "0.2.1",
 	"description": "n8n community node for Dictamind: read, search, add and organize voice notes (states, follow-ups, archive, trash), and trigger workflows on new notes.",
 	"license": "MIT",
-	"homepage": "https://github.com/Devilmaydante/n8n-nodes-dictamind#readme",
+	"homepage": "https://dictamind.fr/automatisations-n8n-make/",
 	"keywords": [
 		"n8n-community-node-package",
 		"n8n",
