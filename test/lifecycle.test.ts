@@ -240,3 +240,75 @@ describe('lifecycle operations', () => {
 		expect(search.requests[0].qs).toEqual({ query: 'garage', limit: 5, include_archived: 'true' });
 	});
 });
+
+describe('add and get', () => {
+	const added = { brain: 'Home', note: { ...note, source: 'ai', updates: [] } };
+
+	it('adds a note without idempotency key by default', async () => {
+		const { requests, items } = await run(
+			{ resource: 'note', operation: 'add', text: 'Buy bread', additionalFields: { tags: 'home' } },
+			added,
+		);
+		expect(requests[0]).toMatchObject({
+			method: 'POST',
+			url: 'https://mcp.dictamind.fr/v1/notes',
+		});
+		expect(requests[0].body).toEqual({ text: 'Buy bread', tags: ['home'] });
+		expect(items[0]).toMatchObject({ id: ID, brain: 'Home' });
+		expect(items[0]).not.toHaveProperty('duplicate');
+	});
+
+	it('sends the idempotency key and keeps duplicate: true', async () => {
+		const { requests, items } = await run(
+			{
+				resource: 'note',
+				operation: 'add',
+				text: 'Buy bread',
+				additionalFields: { idempotencyKey: ' run-42-0 ' },
+			},
+			{ ...added, duplicate: true },
+		);
+		expect(requests[0].body).toEqual({ text: 'Buy bread', tags: [], idempotency_key: 'run-42-0' });
+		expect(items[0]).toMatchObject({ id: ID, brain: 'Home', duplicate: true });
+	});
+
+	it('ignores a blank idempotency key and refuses one that is too long', async () => {
+		const blank = await run(
+			{ resource: 'note', operation: 'add', text: 'x', additionalFields: { idempotencyKey: '  ' } },
+			added,
+		);
+		expect(blank.requests[0].body).toEqual({ text: 'x', tags: [] });
+
+		const exact = await run(
+			{
+				resource: 'note',
+				operation: 'add',
+				text: 'x',
+				additionalFields: { idempotencyKey: 'k'.repeat(200) },
+			},
+			added,
+		);
+		expect((exact.requests[0].body as IDataObject).idempotency_key).toHaveLength(200);
+
+		await expect(
+			run({
+				resource: 'note',
+				operation: 'add',
+				text: 'x',
+				additionalFields: { idempotencyKey: 'k'.repeat(201) },
+			}),
+		).rejects.toThrow(/idempotency key is too long/);
+	});
+
+	it('keeps updates_omitted of a note that has more than 100 updates', async () => {
+		const { requests, items } = await run(
+			{ resource: 'note', operation: 'get', noteId: ID },
+			{ ...note, updates_omitted: 12 },
+		);
+		expect(requests[0]).toMatchObject({
+			method: 'GET',
+			url: `https://mcp.dictamind.fr/v1/notes/${ID}`,
+		});
+		expect(items[0]).toMatchObject({ id: ID, updates: note.updates, updates_omitted: 12 });
+	});
+});

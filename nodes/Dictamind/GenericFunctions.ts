@@ -13,6 +13,9 @@ export const API_BASE_URL = 'https://mcp.dictamind.fr/v1';
 
 export const MAX_LIMIT = 50;
 
+/** Longest idempotency key accepted by `POST /notes`. */
+export const MAX_IDEMPOTENCY_KEY_LENGTH = 200;
+
 /** A note as returned by the Dictamind REST API. */
 export interface DictamindNote extends IDataObject {
 	id: string;
@@ -30,6 +33,8 @@ export interface DictamindNote extends IDataObject {
 	superseded_by?: string | null;
 	archived_at?: string | null;
 	updates?: IDataObject[];
+	/** Only set by Get: number of older updates that are not in `updates`. */
+	updates_omitted?: number;
 }
 
 export const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -44,7 +49,12 @@ const STATUS_MESSAGES: Record<number, string> = {
 	405: 'This method is not supported by the Dictamind API',
 	413: 'The note is too large for Dictamind',
 	415: 'Dictamind expects a JSON body',
+	429: 'Too many requests to Dictamind from this connection (120 per minute at most). Wait a minute, then try again.',
+	503: 'Dictamind is temporarily unavailable. Try again in a minute.',
 };
+
+/** Statuses whose message above already says everything: the server message is not added to it. */
+const SELF_EXPLAINED_STATUSES = [401, 429, 503];
 
 /** Removes empty values so that optional query parameters are not sent. */
 export function cleanQuery(query: IDataObject): IDataObject {
@@ -102,12 +112,16 @@ export function normalizeNote<T extends IDataObject>(note: T): T & DictamindNote
 	} as unknown as T & DictamindNote;
 }
 
-/** Returns the note of an "add note" response, with the brain name it was written to. */
+/**
+ * Returns the note of an "add note" response, with the brain name it was written to.
+ * `duplicate: true` is kept when the server returns a note that was already added.
+ */
 export function noteFromAddResponse(response: IDataObject): IDataObject {
 	const note = (response.note ?? {}) as IDataObject;
 	return normalizeNote({
 		...note,
 		brain: (note.brain as string | undefined) ?? response.brain ?? null,
+		...(response.duplicate === true ? { duplicate: true } : {}),
 	});
 }
 
@@ -167,7 +181,9 @@ export function describeApiError(status: number | undefined, body: unknown): str
 	if (!body || typeof body !== 'object') return base;
 	const { error, details } = body as { error?: unknown; details?: unknown };
 	const parts: string[] = [];
-	if (typeof error === 'string' && error && status !== 401) parts.push(error);
+	if (typeof error === 'string' && error && !SELF_EXPLAINED_STATUSES.includes(status as number)) {
+		parts.push(error);
+	}
 	if (Array.isArray(details) && details.length) parts.push(details.map(String).join('; '));
 	return parts.length ? `${base}: ${parts.join('. ')}` : base;
 }
