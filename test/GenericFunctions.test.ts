@@ -108,4 +108,20 @@ describe('error messages', () => {
 		expect(describeApiError(500, 'oops')).toBe('The Dictamind request failed');
 		expect(describeApiError(undefined, undefined)).toBe('The Dictamind request failed');
 	});
+
+	it('explains the request limit (429) and an unavailable server (503) once', () => {
+		const limited = describeApiError(429, {
+			error:
+				'Too many requests to Dictamind from this connection. Wait a minute before trying again.',
+		});
+		expect(limited).toBe(
+			'Too many requests to Dictamind from this connection (120 per minute at most). Wait a minute, then try again.',
+		);
+		const unavailable = describeApiError(503, {
+			error:
+				'Dictamind is temporarily unavailable (the notes server did not answer). Try again in a minute.',
+		});
+		expect(unavailable).toBe('Dictamind is temporarily unavailable. Try again in a minute.');
+		expect(describeApiError(503, '<html>Service Unavailable</html>')).toBe(unavailable);
+	});
 });

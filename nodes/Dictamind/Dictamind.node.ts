@@ -14,6 +14,7 @@ import {
 	clampLimit,
 	dictamindApiRequest,
 	lifecycleFilters,
+	MAX_IDEMPOTENCY_KEY_LENGTH,
 	noteFromAddResponse,
 	noteFromReplaceResponse,
 	noteFromResponse,
@@ -209,7 +210,7 @@ export class Dictamind implements INodeType {
 					{
 						name: 'Get',
 						value: 'get',
-						description: 'Get one note by its ID, with all its updates',
+						description: 'Get one note by its ID, with its 100 most recent updates',
 						action: 'Get a note',
 					},
 					{
@@ -562,6 +563,15 @@ export class Dictamind implements INodeType {
 							'Only used by "all my brains" connections. Required when the connection has several brains. Choose from the list, or specify an ID using an <a href="https://docs.n8n.io/code/expressions/">expression</a>.',
 					},
 					{
+						displayName: 'Idempotency Key',
+						name: 'idempotencyKey',
+						type: 'string',
+						default: '',
+						placeholder: 'e.g. order-4812',
+						description:
+							'Any unique string for this note (up to 200 characters). If the node runs again with the same key, Dictamind returns the note already added (with duplicate: true) instead of adding it twice. Leave empty to send no key.',
+					},
+					{
 						displayName: 'Tags',
 						name: 'tags',
 						type: 'string',
@@ -687,6 +697,15 @@ export class Dictamind implements INodeType {
 					const body: IDataObject = { text, tags: parseTags(additionalFields.tags as string) };
 					const brain = String(additionalFields.brain ?? '').trim();
 					if (brain) body.brain = brain;
+					const idempotencyKey = String(additionalFields.idempotencyKey ?? '').trim();
+					if (idempotencyKey.length > MAX_IDEMPOTENCY_KEY_LENGTH) {
+						throw new NodeOperationError(
+							this.getNode(),
+							`The idempotency key is too long (${MAX_IDEMPOTENCY_KEY_LENGTH} characters at most)`,
+							{ itemIndex: i },
+						);
+					}
+					if (idempotencyKey) body.idempotency_key = idempotencyKey;
 					const response = await dictamindApiRequest.call(this, 'POST', '/notes', {
 						body,
 						itemIndex: i,

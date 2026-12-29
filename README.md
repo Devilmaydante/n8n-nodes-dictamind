@@ -26,8 +26,8 @@ Follow the [installation guide](https://docs.n8n.io/integrations/community-nodes
 | -------- | ----------- | --------------------------------------------------------------------------------------------------------------------- |
 | Note     | Get Recent  | Get the most recent notes, newest first (up to 50). Filters: recorded after a date, state, overdue, archived.         |
 | Note     | Search      | Full-text search. Accents are ignored. Supports `"exact phrase"`, `-exclude` and `OR`. Same filters.                  |
-| Note     | Get         | Get one note by its ID, with all its updates.                                                                         |
-| Note     | Add         | Add a text note, with optional tags. The note is saved with the source `ai`.                                          |
+| Note     | Get         | Get one note by its ID, with its 100 most recent updates.                                                             |
+| Note     | Add         | Add a text note, with optional tags and idempotency key. The note is saved with the source `ai`.                      |
 | Note     | Set State   | Change the state of a note (for example To Do to Done), with an optional due date (set or clear) or superseding note. |
 | Note     | Set Kind    | Change the kind of one note (action, idea, info, entry), or Brain Default to use the kind of its brain again.         |
 | Note     | Add Update  | Add a dated follow-up line under a note. The text of the note is never changed.                                       |
@@ -79,9 +79,22 @@ Each note is returned as one n8n item:
 }
 ```
 
-Get Recent and Search return the last 5 updates of each note. Get returns all of them. **Replace** returns the new note, with the archived note in `replaced_note`.
+Get Recent and Search return the last 5 updates of each note. Get returns the 100 most recent updates; when a note has more, `updates_omitted` gives the number of older updates that are not returned. **Replace** returns the new note, with the archived note in `replaced_note`.
 
 The node can be used as a tool by the n8n AI Agent (`usableAsTool`). The descriptions of the write operations tell the agent to use them only when the user asks for it.
+
+### Adding a note only once
+
+**Add** has an optional **Idempotency Key** (Additional Fields): any unique string of up to 200 characters, for example `{{ $execution.id }}-{{ $itemIndex }}`. When the node runs again with the same key (a retry, or a workflow that is executed again), Dictamind returns the note already added, with `duplicate: true`, and does not add it a second time. A key can only be used for one note: the same key with another text or another brain is rejected.
+
+Without a key, Dictamind still returns the existing note (`duplicate: true`) when the same text is added to the same brain again within 60 seconds.
+
+### Limits and errors
+
+- Dictamind accepts 120 requests per minute for one connection. Above that, the node fails with "Too many requests to Dictamind" (HTTP 429): wait a minute.
+- When Dictamind is temporarily unavailable, the node fails with "Dictamind is temporarily unavailable" (HTTP 503): try again in a minute.
+
+In both cases you can turn on **Retry On Fail** in the node settings (wait of 5000 ms or more). Set an **Idempotency Key** on **Add** so that a retry never adds the note twice.
 
 ### Dictamind Trigger node
 
@@ -166,6 +179,10 @@ The node only accesses `https://mcp.dictamind.fr/v1`. It never edits the text of
 - [Dictamind documentation](https://dictamind.fr/docs/)
 
 ## Version history
+
+### 0.3.0
+
+Add: optional Idempotency Key. Get: the 100 most recent updates, and `updates_omitted`. Clear messages for the request limit (429) and for a temporarily unavailable server (503).
 
 ### 0.2.0
 
